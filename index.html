@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLC هوشمند صنعتی | کنترلر پیشرفته ESP32</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0066cc;
+            --primary-dark: #0052a3;
+            --secondary: #00d4ff;
+            --accent: #ff6b35;
+            --dark: #1a1a2e;
+            --darker: #0f0f1a;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --success: #28a745;
+            --warning: #ffc107;
+            --gradient: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            --gradient-dark: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: var(--darker);
+            color: var(--light);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--darker);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 3px solid transparent;
+            border-top: 3px solid var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            position: relative;
+        }
+
+        .loader::before {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            bottom: 5px;
+            border: 3px solid transparent;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 2s linear infinite reverse;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            padding: 1rem 0;
+            transition: all 0.3s ease;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--light);
+            text-decoration: none;
+        }
+
+        .nav-logo i {
+            color: var(--secondary);
+            font-size: 1.8rem;
+            animation: pulse 2s infinite;
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        .nav-link {
+            color: var(--light);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--secondary);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::before {
+            width: 100%;
+        }
+
+        .nav-link:hover {
+            color: var(--secondary);
+        }
+
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            cursor: pointer;
+        }
+
+        .hamburger span {
+            width: 25px;
+            height: 3px;
+            background: var(--light);
+            margin: 3px 0;
+            transition: 0.3s;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            background: var(--gradient-dark);
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 107, 53, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(0, 102, 204, 0.05) 0%, transparent 50%);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .hero-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-content {
+            animation: slideInLeft 1s ease-out;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.3rem;
+            color: var(--gray);
+            margin-bottom: 2rem;
+            line-height: 1.8;
+        }
+
+        .hero-features {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .feature-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.8rem 1.2rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .feature-badge:hover {
+            transform: translateY(-5px);
+            border-color: var(--secondary);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
+        }
+
+        .feature-badge i {
+            color: var(--secondary);
+            font-size: 1.2rem;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+            box-shadow: 0 10px 30px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 102, 204, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--light);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary);
+            transform: translateY(-3px);
+        }
+
+        .hero-visual {
+            position: relative;
+            animation: slideInRight 1s ease-out;
+        }
+
+        .circuit-board {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: 
+                linear-gradient(90deg, transparent 49%, rgba(0, 212, 255, 0.1) 50%, transparent 51%),
+                linear-gradient(0deg, transparent 49%, rgba(0, 212, 255, 0.1) 50%, transparent 51%);
+            background-size: 40px 40px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .circuit-board::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(0, 212, 255, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 70% 70%, rgba(255, 107, 53, 0.2) 0%, transparent 50%);
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        .floating-element {
+            position: absolute;
+            background: var(--gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 102, 204, 0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .element-1 {
+            width: 80px;
+            height: 80px;
+            top: 20%;
+            left: 20%;
+            animation-delay: 0s;
+        }
+
+        .element-2 {
+            width: 60px;
+            height: 60px;
+            top: 60%;
+            left: 40%;
+            animation-delay: 1s;
+        }
+
+        .element-3 {
+            width: 70px;
+            height: 70px;
+            top: 30%;
+            left: 70%;
+            animation-delay: 2s;
+        }
+
+        .element-4 {
+            width: 50px;
+            height: 50px;
+            top: 70%;
+            left: 60%;
+            animation-delay: 1.5s;
+        }
+
+        /* Sections Common Styles */
+        section {
+            padding: 100px 0;
+            position: relative;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: var(--gray);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Features Section */
+        .features {
+            background: var(--dark);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2.5rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--secondary);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--gradient);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        .feature-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            color: var(--light);
+        }
+
+        .feature-card p {
+            color: var(--gray);
+            margin-bottom: 1.5rem;
+            line-height: 1.7;
+        }
+
+        .feature-list {
+            list-style: none;
+        }
+
+        .feature-list li {
+            padding: 0.5rem 0;
+            color: var(--light);
+            position: relative;
+            padding-right: 1.5rem;
+        }
+
+        .feature-list li::before {
+            content: '▸';
+            position: absolute;
+            right: 0;
+            color: var(--secondary);
+        }
+
+        /* Specifications Section */
+        .specs {
+            background: var(--darker);
+        }
+
+        .specs-tabs {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tabs-header {
+            display: flex;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 1.5rem 2rem;
+            background: none;
+            border: none;
+            color: var(--gray);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-btn::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 3px;
+            background: var(--gradient);
+            transition: width 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--light);
+        }
+
+        .tab-btn.active::before {
+            width: 100%;
+        }
+
+        .tabs-content {
+            padding: 3rem;
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .specs-grid {
+            display: grid;
+            gap: 2rem;
+        }
+
+        .specs-category {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 2rem;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .specs-category h4 {
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .specs-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .spec-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .spec-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateX(10px);
+        }
+
+        .spec-label {
+            font-weight: 500;
+            color: var(--light);
+        }
+
+        .spec-value {
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        /* Applications Section */
+        .applications {
+            background: var(--dark);
+        }
+
+        .applications-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .app-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2.5rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(transparent, rgba(0, 212, 255, 0.1), transparent 30%);
+            animation: rotate 4s linear infinite;
+        }
+
+        .app-card > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .app-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--secondary);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .app-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2rem;
+            color: white;
+        }
+
+        .app-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            color: var(--light);
+        }
+
+        .app-card p {
+            color: var(--gray);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .app-card ul {
+            list-style: none;
+            text-align: right;
+        }
+
+        .app-card li {
+            padding: 0.3rem 0;
+            color: var(--light);
+            position: relative;
+        }
+
+        .app-card li::before {
+            content: '◈';
+            color: var(--secondary);
+            margin-left: 0.5rem;
+        }
+
+        /* Pricing Section */
+        .pricing {
+            background: var(--darker);
+        }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .pricing-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 3rem 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .pricing-card.featured {
+            border-color: var(--secondary);
+            transform: scale(1.05);
+            box-shadow: 0 20px 40px rgba(0, 212, 255, 0.2);
+        }
+
+        .popular-badge {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--gradient);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .pricing-header {
+            margin-bottom: 2rem;
+        }
+
+        .pricing-header h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--light);
+        }
+
+        .price {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .pricing-features {
+            list-style: none;
+            margin-bottom: 2rem;
+        }
+
+        .pricing-features li {
+            padding: 0.8rem 0;
+            color: var(--light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .pricing-features .fa-check {
+            color: var(--success);
+        }
+
+        .pricing-features .fa-times {
+            color: var(--gray);
+        }
+
+        .btn-full {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .pricing-note {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Contact Section */
+        .contact {
+            background: var(--dark);
+        }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+        }
+
+        .contact-info h2 {
+            font-size: 2.2rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .contact-methods {
+            margin-top: 2rem;
+        }
+
+        .contact-method {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .contact-method:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateX(10px);
+        }
+
+        .contact-method i {
+            width: 50px;
+            height: 50px;
+            background: var(--gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .contact-form {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 3rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .form-group {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: var(--light);
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.2);
+        }
+
+        .form-group label {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            color: var(--gray);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .form-group input:focus + label,
+        .form-group input:not(:placeholder-shown) + label,
+        .form-group select:focus + label,
+        .form-group select:not([value=""]) + label,
+        .form-group textarea:focus + label,
+        .form-group textarea:not(:placeholder-shown) + label {
+            top: -0.5rem;
+            right: 0.8rem;
+            font-size: 0.8rem;
+            background: var(--dark);
+            padding: 0 0.5rem;
+            color: var(--secondary);
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--darker);
+            padding: 4rem 0 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--light);
+        }
+
+        .footer-logo i {
+            color: var(--secondary);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .social-links a {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--light);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social-links a:hover {
+            background: var(--gradient);
+            transform: translateY(-3px);
+        }
+
+        .footer-col h4 {
+            color: var(--light);
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+        }
+
+        .footer-col ul {
+            list-style: none;
+        }
+
+        .footer-col li {
+            margin-bottom: 0.8rem;
+        }
+
+        .footer-col a {
+            color: var(--gray);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer-col a:hover {
+            color: var(--secondary);
+        }
+
+        .footer-bottom {
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .footer-links a {
+            color: var(--gray);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--secondary);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav-menu {
+                position: fixed;
+                top: 70px;
+                right: -100%;
+                background: var(--dark);
+                width: 100%;
+                height: calc(100vh - 70px);
+                flex-direction: column;
+                align-items: center;
+                justify-content: flex-start;
+                padding-top: 2rem;
+                transition: 0.3s;
+            }
+
+            .nav-menu.active {
+                right: 0;
+            }
+
+            .hamburger {
+                display: flex;
+            }
+
+            .hamburger.active span:nth-child(1) {
+                transform: rotate(45deg) translate(5px, 5px);
+            }
+
+            .hamburger.active span:nth-child(2) {
+                opacity: 0;
+            }
+
+            .hamburger.active span:nth-child(3) {
+                transform: rotate(-45deg) translate(7px, -6px);
+            }
+
+            .hero-container {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .contact-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .pricing-card.featured {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loader"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-logo">
+                <i class="fas fa-microchip"></i>
+                PLCصنعتی
+            </a>
+            
+            <ul class="nav-menu">
+                <li><a href="#home" class="nav-link">خانه</a></li>
+                <li><a href="#features" class="nav-link">ویژگی‌ها</a></li>
+                <li><a href="#specs" class="nav-link">مشخصات فنی</a></li>
+                <li><a href="#applications" class="nav-link">کاربردها</a></li>
+                <li><a href="#pricing" class="nav-link">قیمت‌گذاری</a></li>
+                <li><a href="#contact" class="nav-link">تماس</a></li>
+            </ul>
+
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-container">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    PLC هوشمند صنعتی
+                </h1>
+                <p class="hero-subtitle">
+                    راه‌حل جامع اتوماسیون صنعتی مبتنی بر ESP32 با قابلیت کنترل از راه دور، مانیتورینگ Real-time و ارتباطات چندگانه برای محیط‌های صنعتی سخت
+                </p>
+                
+                <div class="hero-features">
+                    <div class="feature-badge">
+                        <i class="fas fa-bolt"></i>
+                        <span>8 ورودی دیجیتال 24V</span>
+                    </div>
+                    <div class="feature-badge">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>8 خروجی رله 10A</span>
+                    </div>
+                    <div class="feature-badge">
+                        <i class="fas fa-wave-square"></i>
+                        <span>4 ورودی آنالوگ</span>
+                    </div>
+                    <div class="feature-badge">
+                        <i class="fas fa-wifi"></i>
+                        <span>کنترل از راه دور</span>
+                    </div>
+                </div>
+
+                <div class="hero-buttons">
+                    <a href="#specs" class="btn btn-primary">
+                        <i class="fas fa-list-alt"></i>
+                        مشاهده مشخصات
+                    </a>
+                    <a href="#contact" class="btn btn-secondary">
+                        <i class="fas fa-phone"></i>
+                        درخواست دمو
+                    </a>
+                </div>
+            </div>
+
+            <div class="hero-visual">
+                <div class="circuit-board">
+                    <div class="floating-element element-1">
+                        <i class="fas fa-microchip"></i>
+                    </div>
+                    <div class="floating-element element-2">
+                        <i class="fas fa-wifi"></i>
+                    </div>
+                    <div class="floating-element element-3">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="floating-element element-4">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">ویژگی‌های منحصر به فرد</h2>
+                <p class="section-subtitle">طراحی شده برای محیط‌های صنعتی سخت و پیچیده با قابلیت‌های پیشرفته</p>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-network-wired"></i>
+                    </div>
+                    <h3>ارتباطات چندگانه</h3>
+                    <p>پشتیبانی از تمام پروتکل‌های صنعتی مدرن برای یکپارچه‌سازی کامل با سیستم‌های موجود</p>
+                    <ul class="feature-list">
+                        <li>Modbus TCP/RTU</li>
+                        <li>MQTT با TLS Encryption</li>
+                        <li>WebSocket Real-time</li>
+                        <li>REST API پیشرفته</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h3>کنترل از راه دور</h3>
+                    <p>وب‌اپ واکنش‌گرا با قابلیت کنترل Real-time از طریق هر دستگاه متصل به اینترنت</p>
+                    <ul class="feature-list">
+                        <li>داشبورد Real-time</li>
+                        <li>کنترل از طریق موبایل</li>
+                        <li>هشدار فوری</li>
+                        <li>لاگ‌گیری پیشرفته</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-sync-alt"></i>
+                    </div>
+                    <h3>آپدیت OTA امن</h3>
+                    <p>ارتقاء نرم‌افزار از راه دور بدون نیاز به توقف عملیات صنعتی با قابلیت Rollback</p>
+                    <ul class="feature-list">
+                        <li>آپدیت امن و امضا شده</li>
+                        <li>قابلیت Rollback خودکار</li>
+                        <li>بروزرسانی جزئی</li>
+                        <li>گزارش‌گیری آپدیت</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3>ایمنی صنعتی</h3>
+                    <p>طراحی مطابق با استانداردهای صنعتی و حفاظت کامل در برابر شرایط سخت محیطی</p>
+                    <ul class="feature-list">
+                        <li>ایزولاسیون نوری 3750Vrms</li>
+                        <li>حفاظت TVS و فیوز</li>
+                        <li>دمای کاری 0-70°C</li>
+                        <li>مقاوم در برابر نویز EMI</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3>مانیتورینگ پیشرفته</h3>
+                    <p>داده‌نگاری جامع و آنالیز Real-time با قابلیت گزارش‌گیری خودکار و نمودارهای زنده</p>
+                    <ul class="feature-list">
+                        <li>ذخیره‌سازی در SD Card</li>
+                        <li>نمودارهای زنده Real-time</li>
+                        <li>هشدارهای قابل تنظیم</li>
+                        <li>خروجی CSV/JSON</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-cogs"></i>
+                    </div>
+                    <h3>زمان‌بندی هوشمند</h3>
+                    <p>سیستم زمان‌بندی پیشرفته با قابلیت تعریف Ruleهای پیچیده و حالت‌های عملیاتی</p>
+                    <ul class="feature-list">
+                        <li>Cron-like scheduler</li>
+                        <li>قوانین شرطی پیشرفته</li>
+                        <li>حالت‌های عملیاتی</li>
+                        <li>پشتیبان‌گیری تنظیمات</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Specifications Section -->
+    <section id="specs" class="specs">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">مشخصات فنی کامل</h2>
+                <p class="section-subtitle">طراحی حرفه‌ای برای پاسخگویی به نیازهای پیچیده صنعتی</p>
+            </div>
+            
+            <div class="specs-tabs">
+                <div class="tabs-header">
+                    <button class="tab-btn active" data-tab="hardware">سخت‌افزار</button>
+                    <button class="tab-btn" data-tab="software">نرم‌افزار</button>
+                    <button class="tab-btn" data-tab="communication">ارتباطات</button>
+                    <button class="tab-btn" data-tab="safety">ایمنی</button>
+                </div>
+
+                <div class="tabs-content">
+                    <div class="tab-pane active" id="hardware">
+                        <div class="specs-grid">
+                            <div class="specs-category">
+                                <h4><i class="fas fa-microchip"></i> پردازنده و حافظه</h4>
+                                <div class="specs-list">
+                                    <div class="spec-item">
+                                        <span class="spec-label">پردازنده مرکزی</span>
+                                        <span class="spec-value">ESP32-WROOM-32E Dual-Core 240MHz</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">حافظه Flash</span>
+                                        <span class="spec-value">4MB</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">حافظه RAM</span>
+                                        <span class="spec-value">520KB</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">Wireless</span>
+                                        <span class="spec-value">WiFi 802.11 b/g/n + Bluetooth 4.2</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="specs-category">
+                                <h4><i class="fas fa-plug"></i> ورودی/خروجی‌ها</h4>
+                                <div class="specs-list">
+                                    <div class="spec-item">
+                                        <span class="spec-label">ورودی دیجیتال</span>
+                                        <span class="spec-value">8 کانال 24V با ایزولاسیون نوری</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">خروجی رله</span>
+                                        <span class="spec-value">8 کانال 10A/250VAC</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">ورودی آنالوگ 0-10V</span>
+                                        <span class="spec-value">4 کانال با دقت 12-bit</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">ورودی آنالوگ 4-20mA</span>
+                                        <span class="spec-value">4 کانال با دقت 12-bit</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="specs-category">
+                                <h4><i class="fas fa-bolt"></i> منبع تغذیه</h4>
+                                <div class="specs-list">
+                                    <div class="spec-item">
+                                        <span class="spec-label">ورودی تغذیه</span>
+                                        <span class="spec-value">24V DC ±20%</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">مصرف توان</span>
+                                        <span class="spec-value">حداکثر 15W</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">رگولاتورها</span>
+                                        <span class="spec-value">5V/3A (رله‌ها) + 3.3V/1A (کنترلر)</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">حفاظت</span>
+                                        <span class="spec-value">TVS Diode + فیوز + وریستور</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane" id="software">
+                        <div class="specs-grid">
+                            <div class="specs-category">
+                                <h4><i class="fas fa-code"></i> پروتکل‌ها</h4>
+                                <div class="specs-list">
+                                    <div class="spec-item">
+                                        <span class="spec-label">Modbus TCP</span>
+                                        <span class="spec-value">Server/Client - Port 502</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">Modbus RTU</span>
+                                        <span class="spec-value">Master/Slave - RS485</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">MQTT</span>
+                                        <span class="spec-value">با TLS Encryption</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">REST API</span>
+                                        <span class="spec-value">HTTP/HTTPS - JSON Format</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="specs-category">
+                                <h4><i class="fas fa-desktop"></i> رابط کاربری</h4>
+                                <div class="specs-list">
+                                    <div class="spec-item">
+                                        <span class="spec-label">وب سرور</span>
+                                        <span class="spec-value">Embedded Web Server</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">داشبورد</span>
+                                        <span class="spec-value">Real-time با WebSocket</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">واکنش‌گرا</span>
+                                        <span class="spec-value">سازگار با موبایل و تبلت</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">زبان</span>
+                                        <span class="spec-value">پشتیبانی از چند زبان</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="specs-category">
+                                <h4><i class="fas fa-tasks"></i> قابلیت‌های نرم‌افزاری</h4>
+                                <div class="specs-list">
+                                    <div class="spec-item">
+                                        <span class="spec-label">OTA Update</span>
+                                        <span class="spec-value">آپدیت امن از راه دور</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">Data Logger</span>
+                                        <span class="spec-value">ذخیره‌سازی در SD Card تا 32GB</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">Scheduler</span>
+                                        <span class="spec-value">زمان‌بندی پیشرفته Cron-like</span>
+                                    </div>
+                                    <div class="spec-item">
+                                        <span class="spec-label">Alarm System</span>
+                                        <span class="spec-value">سیستم هشدار پیشرفته</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Applications Section -->
+    <section id="applications" class="applications">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">کاربردهای صنعتی</h2>
+                <p class="section-subtitle">مناسب برای طیف وسیعی از صنایع و سیستم‌های کنترل پیشرفته</p>
+            </div>
+
+            <div class="applications-grid">
+                <div class="app-card">
+                    <div class="app-icon">
+                        <i class="fas fa-industry"></i>
+                    </div>
+                    <h3>اتوماسیون صنعتی</h3>
+                    <p>کنترل ماشین‌آلات، خطوط تولید و سیستم‌های صنعتی پیشرفته</p>
+                    <ul>
+                        <li>کنترل موتور و درایو</li>
+                        <li>مانیتورینگ سنسورها</li>
+                        <li>سیستم‌های conveyor</li>
+                        <li>کنترل فرآیند</li>
+                    </ul>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-icon">
+                        <i class="fas fa-temperature-low"></i>
+                    </div>
+                    <h3>سیستم‌های HVAC</h3>
+                    <p>کنترل دما، رطوبت و تهویه مطبوع ساختمان‌های تجاری و صنعتی</p>
+                    <ul>
+                        <li>کنترل چیلر و بویلر</li>
+                        <li>مانیتورینگ دما</li>
+                        <li>کنترل فن‌کوئل</li>
+                        <li>سیستم‌های VAV</li>
+                    </ul>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-icon">
+                        <i class="fas fa-solar-panel"></i>
+                    </div>
+                    <h3>انرژی تجدیدپذیر</h3>
+                    <p>مانیتورینگ و کنترل سیستم‌های خورشیدی، بادی و مدیریت انرژی</p>
+                    <ul>
+                        <li>مانیتورینگ اینورتر</li>
+                        <li>کنترل شارژ باتری</li>
+                        <li>آنالیز عملکرد</li>
+                        <li>گزارش‌گیری انرژی</li>
+                    </ul>
+                </div>
+
+                <div class="app-card">
+                    <div class="app-icon">
+                        <i class="fas fa-water"></i>
+                    </div>
+                    <h3>تصفیه آب و فاضلاب</h3>
+                    <p>کنترل پمپ‌ها، سیستم‌های فیلتراسیون و تصفیه پیشرفته</p>
+                    <ul>
+                        <li>کنترل پمپ و شیر</li>
+                        <li>مانیتورینگ سطح</li>
+                        <li>سیستم‌های دوزینگ</li>
+                        <li>کنترل کلرزنی</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="pricing">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">قیمت‌گذاری و سفارش</h2>
+                <p class="section-subtitle">مناسب برای پروژه‌های کوچک تا سیستم‌های صنعتی بزرگ</p>
+            </div>
+
+            <div class="pricing-grid">
+                <div class="pricing-card">
+                    <div class="pricing-header">
+                        <h3>نمونه اولیه</h3>
+                        <div class="price">$350-500</div>
+                        <p>برای تست و توسعه</p>
+                    </div>
+                    <ul class="pricing-features">
+                        <li><i class="fas fa-check"></i> 5 دستگاه آماده تست</li>
+                        <li><i class="fas fa-check"></i> مستندات کامل فنی</li>
+                        <li><i class="fas fa-check"></i> پشتیبانی فنی 3 ماهه</li>
+                        <li><i class="fas fa-check"></i> کدهای نمونه و مثال</li>
+                        <li><i class="fas fa-check"></i> بررسی طراحی</li>
+                        <li><i class="fas fa-times"></i> گارانتی extended</li>
+                        <li><i class="fas fa-times"></i> کاستومایزیشن</li>
+                    </ul>
+                    <a href="#contact" class="btn btn-secondary btn-full">درخواست نمونه</a>
+                </div>
+
+                <div class="pricing-card featured">
+                    <div class="popular-badge">پیشنهاد ویژه</div>
+                    <div class="pricing-header">
+                        <h3>تیراژ متوسط</h3>
+                        <div class="price">$4,500-5,500</div>
+                        <p>100 دستگاه • $45-55 هر دستگاه</p>
+                    </div>
+                    <ul class="pricing-features">
+                        <li><i class="fas fa-check"></i> تست QC کامل</li>
+                        <li><i class="fas fa-check"></i> گارانتی 1 ساله</li>
+                        <li><i class="fas fa-check"></i> پشتیبانی اختصاصی</li>
+                        <li><i class="fas fa-check"></i> کاستومایزیشن محدود</li>
+                        <li><i class="fas fa-check"></i> مستندات فارسی</li>
+                        <li><i class="fas fa-check"></i> آموزش نصب</li>
+                        <li><i class="fas fa-times"></i> برندینگ اختصاصی</li>
+                    </ul>
+                    <a href="#contact" class="btn btn-primary btn-full">استعلام قیمت</a>
+                </div>
+
+                <div class="pricing-card">
+                    <div class="pricing-header">
+                        <h3>تولید انبوه</h3>
+                        <div class="price">$17,000-22,000</div>
+                        <p>500 دستگاه • $34-44 هر دستگاه</p>
+                    </div>
+                    <ul class="pricing-features">
+                        <li><i class="fas fa-check"></i> کاستومایزیشن کامل</li>
+                        <li><i class="fas fa-check"></i> گارانتی 2 ساله</li>
+                        <li><i class="fas fa-check"></i> پشتیبانی VIP</li>
+                        <li><i class="fas fa-check"></i> برندینگ اختصاصی</li>
+                        <li><i class="fas fa-check"></i> توسعه features</li>
+                        <li><i class="fas fa-check"></i> آموزش پیشرفته</li>
+                        <li><i class="fas fa-check"></i> تحویل مرحله‌ای</li>
+                    </ul>
+                    <a href="#contact" class="btn btn-secondary btn-full">مذاکره سفارش</a>
+                </div>
+            </div>
+
+            <div class="pricing-note">
+                <p><i class="fas fa-info-circle"></i> تمام قیمت‌ها به دلار آمریکا می‌باشد. امکان پرداخت به ریال و ارزهای دیگر وجود دارد.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact">
+        <div class="container">
+            <div class="contact-grid">
+                <div class="contact-info">
+                    <h2>آماده همکاری هستیم</h2>
+                    <p>برای دریافت مشاوره فنی، استعلام قیمت و درخواست دمو با ما در تماس باشید. تیم پشتیبانی ما آماده پاسخگویی به سوالات شماست.</p>
+                    
+                    <div class="contact-methods">
+                        <div class="contact-method">
+                            <i class="fas fa-phone"></i>
+                            <div>
+                                <h4>تلفن</h4>
+                                <p>09397541778</p>
+                            </div>
+                        </div>
+                        <div class="contact-method">
+                            <i class="fas fa-envelope"></i>
+                            <div>
+                                <h4>ایمیل</h4>
+                                <p>abwlfzl1234@gmail.com/ابوالفضل قاسمی قاسموند</p>
+                            </div>
+                        </div>
+                        <div class="contact-method">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div>
+                                <h4>آدرس</h4>
+                                <p>اهواز.پارک فناوری زیتون</p>
+                            </div>
+                        </div>
+                        <div class="contact-method">
+                            <i class="fas fa-clock"></i>
+                            <div>
+                                <h4>ساعات کاری</h4>
+                                <p>شنبه تا چهارشنبه: 8:00 - 17:00<br>پنجشنبه: 8:00 - 13:00</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="contact-form">
+                    <form id="contactForm">
+                        <div class="form-group">
+                            <input type="text" id="name" name="name" placeholder=" " required>
+                            <label for="name">نام کامل</label>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <input type="email" id="email" name="email" placeholder=" " required>
+                                <label for="email">ایمیل</label>
+                            </div>
+                            <div class="form-group">
+                                <input type="tel" id="phone" name="phone" placeholder=" ">
+                                <label for="phone">تلفن</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <input type="text" id="company" name="company" placeholder=" ">
+                            <label for="company">شرکت</label>
+                        </div>
+
+                        <div class="form-group">
+                            <select id="interest" name="interest" required>
+                                <option value=""></option>
+                                <option value="sample">درخواست نمونه</option>
+                                <option value="quotation">استعلام قیمت</option>
+                                <option value="technical">مشاوره فنی</option>
+                                <option value="partnership">همکاری</option>
+                                <option value="other">سایر</option>
+                            </select>
+                            <label for="interest">نوع درخواست</label>
+                        </div>
+
+                        <div class="form-group">
+                            <textarea id="message" name="message" rows="5" placeholder=" " required></textarea>
+                            <label for="message">پیام شما</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-full">
+                            <i class="fas fa-paper-plane"></i>
+                            ارسال درخواست
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <div class="footer-logo">
+                        <i class="fas fa-microchip"></i>
+                        PLCصنعتی
+                    </div>
+                    <p>ارائه دهنده راه‌حل‌های نوین اتوماسیون صنعتی با تکنولوژی روز و پشتیبانی کامل فنی. ما با تیمی از متخصصان با تجربه در زمینه اتوماسیون صنعتی آماده خدمت‌رسانی به شما هستیم.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-telegram"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+
+                <div class="footer-col">
+                    <h4>لینک‌های سریع</h4>
+                    <ul>
+                        <li><a href="#home">خانه</a></li>
+                        <li><a href="#features">ویژگی‌ها</a></li>
+                        <li><a href="#specs">مشخصات فنی</a></li>
+                        <li><a href="#applications">کاربردها</a></li>
+                        <li><a href="#pricing">قیمت‌گذاری</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>مستندات</h4>
+                    <ul>
+                        <li><a href="#">راهنمای نصب</a></li>
+                        <li><a href="#">مستندات فنی</a></li>
+                        <li><a href="#">API Documentation</a></li>
+                        <li><a href="#">مقالات فنی</a></li>
+                        <li><a href="#">ویدیوهای آموزشی</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>پشتیبانی</h4>
+                    <ul>
+                        <li><a href="#">سوالات متداول</a></li>
+                        <li><a href="#">تیکت پشتیبانی</a></li>
+                        <li><a href="#">دانلود‌ها</a></li>
+                        <li><a href="#">وبلاگ</a></li>
+                        <li><a href="#">تماس با ما</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2024 شرکت فناوری صنعتی. تمام حقوق محفوظ است.</p>
+                <div class="footer-links">
+                    <a href="#">حریم خصوصی</a>
+                    <a href="#">قوانین و مقررات</a>
+                    <a href="#">شرایط استفاده</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Loading Screen
+        window.addEventListener('load', function() {
+            const loadingScreen = document.getElementById('loadingScreen');
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                }, 500);
+            }, 1000);
+        });
+
+        // Mobile Navigation
+        const hamburger = document.querySelector('.hamburger');
+        const navMenu = document.querySelector('.nav-menu');
+
+        hamburger.addEventListener('click', function() {
+            hamburger.classList.toggle('active');
+            navMenu.classList.toggle('active');
+        });
+
+        // Close mobile menu when clicking on a link
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function() {
+                hamburger.classList.remove('active');
+                navMenu.classList.remove('active');
+            });
+        });
+
+        // Tab System
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabPanes = document.querySelectorAll('.tab-pane');
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tabId = this.getAttribute('data-tab');
+                
+                // Remove active class from all buttons and panes
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabPanes.forEach(p => p.classList.remove('active'));
+                
+                // Add active class to current button and pane
+                this.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        // Smooth Scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Navbar Background on Scroll
+        window.addEventListener('scroll', function() {
+            const navbar = document.querySelector('.navbar');
+            if (window.scrollY > 100) {
+                navbar.style.background = 'rgba(26, 26, 46, 0.98)';
+                navbar.style.padding = '0.8rem 0';
+            } else {
+                navbar.style.background = 'rgba(26, 26, 46, 0.95)';
+                navbar.style.padding = '1rem 0';
+            }
+        });
+
+        // Form Submission
+        document.getElementById('contactForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> در حال ارسال...';
+            submitBtn.disabled = true;
+            
+            // Simulate form submission
+            setTimeout(() => {
+                alert('پیام شما با موفقیت ارسال شد! به زودی با شما تماس خواهیم گرفت.');
+                this.reset();
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }, 2000);
+        });
+
+        // Intersection Observer for Animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observe elements for animation
+        document.querySelectorAll('.feature-card, .app-card, .pricing-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            card.style.transition = 'all 0.6s ease';
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>
